@@ -6,7 +6,7 @@
 
 import { useContext, useEffect, useState, useRef } from "react";
 import { ViewerContext } from "./ViewerContext";
-import { useThree, useFrame } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { HDRJPGLoader } from "@monogrid/gainmap-js";
 
@@ -166,19 +166,26 @@ export function HDRJPGEnvironment({
     environmentRotation,
   ]);
 
-  // Animate fade-in (only runs while fading).
-  useFrame(() => {
-    if (!texture || fadeProgress.current >= 1.0) return;
-    viewerMutable.requestRender();
-
-    // Update fade progress.
-    fadeProgress.current = Math.min(1, fadeProgress.current + 1.0 / 5.0);
-    const fade = fadeProgress.current;
-
-    // Fade canvas opacity from LOADING_OPACITY to 1.
-    const canvasOpacity = LOADING_OPACITY + (1 - LOADING_OPACITY) * fade;
-    gl.domElement.style.opacity = canvasOpacity.toString();
-  });
+  // Animate fade-in. ModelForge: driven by requestAnimationFrame, not useFrame: under on-demand rendering a
+  // useFrame step runs only when something else draws a frame, so the fade could stop part way and leave the
+  // whole canvas semi-transparent over the page (the view about a stop darker with a sky box on, 2026-12-10).
+  // Every new texture ends at full opacity.
+  useEffect(() => {
+    if (!texture) return;
+    let raf = 0;
+    const step = () => {
+      fadeProgress.current = Math.min(1, fadeProgress.current + 1.0 / 5.0);
+      const fade = fadeProgress.current;
+      gl.domElement.style.opacity = (
+        LOADING_OPACITY +
+        (1 - LOADING_OPACITY) * fade
+      ).toString();
+      viewerMutable.requestRender();
+      if (fade < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [texture, gl, viewerMutable]);
 
   // Cleanup on unmount.
   useEffect(() => {

@@ -41,6 +41,7 @@ Build: `scripts/install_viser_fork` (or the image's `viser-client` stage). Node 
 | `src/Splatting/SplatSortWorker.ts`       | the buffer generation in every sort result                                        |
 | `src/Splatting/GaussianSplatsHelpers.ts` | our shader chunks and uniforms; the group index in the reserved word's lower half |
 | `src/mesh/SingleGlbAsset.tsx`            | unlit materials via `mfUnlitMaterial`                                             |
+| `src/HDRJPGEnvironment.tsx`              | the canvas fade-in after an environment map loads runs on requestAnimationFrame   |
 
 To move to a newer viser: rebase this branch onto the new upstream tag, keep the hooks above. Before committing client
 code, viser's gates (its CLAUDE.md): `npx tsc --noEmit`, `npx eslint src/`, `npx prettier --check src/`,
