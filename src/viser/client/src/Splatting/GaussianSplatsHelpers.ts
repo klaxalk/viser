@@ -173,9 +173,11 @@ const GaussianSplatMaterial = /* @__PURE__ */ shaderMaterial(
     if (mfHazeK.w > 0.5) // by its near side: km-wide outer Gaussians hazed whole by their centres veiled the view
       vRgba.rgb = mfHaze(vRgba.rgb, max(length(c_cam.xyz) - 2.0 * sqrt(max(cov3d[0][0] + cov3d[1][1] + cov3d[2][2], 0.0)), 0.0));
 
-    // Throw the Gaussian off the screen if it's too close, too far, or too small.
-    float weightedDeterminant = vRgba.a * (diag1 * diag2 - offDiag * offDiag);
-    if (weightedDeterminant < 0.25)
+    // Throw the Gaussian off the screen if it's too close, too far, or invisible. ModelForge: not for being small on
+    // screen (upstream culled opacity x footprint < 0.25 px^2): a splat seen from afar drew hollow, vuores lost ~80 %
+    // of its opacity at 400 m and ~98 % at 800 m, its level-of-detail cells as much. Sub-pixel Gaussians are drawn at
+    // the 0.3 px^2 dilation, as the rasterizer that trained them does.
+    if (vRgba.a < 1.0 / 255.0)
       return;
     vPosition = position.xy;
 
